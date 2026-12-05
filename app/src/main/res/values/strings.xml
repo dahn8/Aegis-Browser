@@ -499,4 +499,11 @@ Alt + 左/右方向键：后退 / 前进</string>
     <string name="block_log_clear">清空拦截记录</string>
     <string name="block_log_cleared">拦截记录已清空</string>
     <string name="block_log_whitelisted">已加入白名单，后续不再拦截</string>
+    <string name="engine_picker_hint">选择后立即生效</string>
+    <string name="wallpaper_current">当前壁纸</string>
+    <string name="wallpaper_gallery">我的相册</string>
+    <string name="wallpaper_builtin_n">内置壁纸 %1$d</string>
+    <string name="wallpaper_in_use">正在使用</string>
+    <string name="wallpaper_gallery_hint">支持双指缩放调整</string>
+    <string name="wallpaper_tap_to_use">点击使用</string>
 </resources>

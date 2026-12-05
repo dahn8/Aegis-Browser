@@ -349,6 +349,8 @@ class AegisDialog {
                 android.content.res.ColorStateList.valueOf(rowPressed), ripple, null)
             row.setOnClickListener {
                 itemListener?.onClick(dialog, index)
+                // 与系统 AlertDialog 一致：普通条目点完即关；单选项需要留在原地继续选
+                if (!singleChoice) dialog?.dismiss()
             }
             return row
         }

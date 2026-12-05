@@ -17,6 +17,7 @@ import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
@@ -51,6 +52,7 @@ import android.widget.PopupWindow
 import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
@@ -2506,37 +2508,90 @@ class MainActivity : Activity(), HttpsUpgradeCallback {
 
     fun showEnginePicker() {
         val engines = store.allEngines()
-        val selectedId = store.selected().id
+        val accent = getColor(if (isDarkMode) R.color.primary_dark else R.color.primary)
+        val textColor = getColor(if (isDarkMode) R.color.white else R.color.icon)
+        val selectedFill = if (isDarkMode) 0x332F6BD8 else 0xFFEDF2FE.toInt()
+        val rippleTint = if (isDarkMode) 0x33FFFFFF else 0x14000000
+
         val content = layoutInflater.inflate(R.layout.dialog_engine_picker, null)
         content.setBackgroundResource(if (isDarkMode) R.drawable.dialog_card_bg_dark else R.drawable.dialog_card_bg)
-        val group = content.findViewById<RadioGroup>(R.id.engine_radio_group)
-        for (engine in engines) {
-            val rb = RadioButton(this).apply {
-                text = engine.displayName(this@MainActivity)
-                textSize = 17f
-                setTextColor(getColor(if (isDarkMode) R.color.white else R.color.icon))
-                id = engine.id.hashCode()
-                isChecked = engine.id == selectedId
-                setPadding(0, dpSize(10), 0, dpSize(10))
-            }
-            group.addView(rb)
-        }
+        val list = content.findViewById<LinearLayout>(R.id.engine_list)
+        val scroll = content.findViewById<ScrollView>(R.id.engine_scroll)
+
         val dialog = Dialog(this).apply {
             requestWindowFeature(1)
             setContentView(content)
             window?.apply {
                 setBackgroundDrawable(ColorDrawable(0))
-                setLayout((resources.displayMetrics.widthPixels * 0.8).toInt(), -2)
+                val width = minOf(
+                    resources.displayMetrics.widthPixels - dpSize(40),
+                    dpSize(420)
+                )
+                setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
         }
-        group.setOnCheckedChangeListener { _, checkedId ->
-            val engine = engines.firstOrNull { it.id.hashCode() == checkedId } ?: return@setOnCheckedChangeListener
-            if (engine.id != selectedId) {
-                store.select(engine.id)
-                SearchPreconnect.warmUp(engine)
+
+        fun rowBackground(selected: Boolean) = RippleDrawable(
+            ColorStateList.valueOf(rippleTint),
+            GradientDrawable().apply {
+                cornerRadius = dpSize(12).toFloat()
+                setColor(if (selected) selectedFill else Color.TRANSPARENT)
+            },
+            null
+        )
+
+        fun render() {
+            list.removeAllViews()
+            val current = store.selected().id
+            for (engine in engines) {
+                val selected = engine.id == current
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dpSize(14), 0, dpSize(14), 0)
+                    isClickable = true
+                    isFocusable = true
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dpSize(50)
+                    ).also { it.bottomMargin = dpSize(2) }
+                    background = rowBackground(selected)
+                }
+                row.addView(TextView(this).apply {
+                    text = engine.displayName(this@MainActivity)
+                    textSize = 16f
+                    setTextColor(if (selected) accent else textColor)
+                    if (selected) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                if (selected) {
+                    row.addView(ImageView(this).apply {
+                        setImageResource(R.drawable.ic_check_accent)
+                        imageTintList = ColorStateList.valueOf(accent)
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        layoutParams = LinearLayout.LayoutParams(dpSize(20), dpSize(20))
+                    })
+                }
+                row.setOnClickListener {
+                    if (engine.id != store.selected().id) {
+                        store.select(engine.id)
+                        SearchPreconnect.warmUp(engine)
+                    }
+                    render()
+                    list.postDelayed({ dialog.dismiss() }, 140L)
+                }
+                list.addView(row)
             }
-            group.postDelayed({ dialog.dismiss() }, 180L)
         }
+
+        render()
+
+        // 引擎变多后列表不撑破屏幕：超过约 58% 屏高就滚动
+        val needed = engines.size * dpSize(52)
+        val maxHeight = (resources.displayMetrics.heightPixels * 0.58f).toInt()
+        if (needed > maxHeight) {
+            scroll.layoutParams = scroll.layoutParams.apply { height = maxHeight }
+        }
+
         dialog.show()
     }
 

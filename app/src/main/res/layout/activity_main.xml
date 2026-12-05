@@ -316,7 +316,7 @@
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="12dp"
             android:layout_marginTop="2dp"
-            android:layout_marginBottom="8dp"
+            android:layout_marginBottom="4dp"
             android:background="@drawable/top_pill_bg"
             android:elevation="8dp"
             android:paddingVertical="4dp"
@@ -460,13 +460,17 @@
                 android:tint="?android:attr/textColorSecondary" />
         </LinearLayout>
 
+        <!-- 加载进度：细线压缩在地址栏胶囊正下方，仅留 1dp 间距，不占额外高度 -->
         <ProgressBar
             android:id="@+id/progress_bar"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="1.5dp"
-            android:layout_marginTop="3dp"
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="1dp"
+            android:layout_marginBottom="2dp"
             android:max="100"
+            android:progressDrawable="@drawable/progress_bar_thin"
             android:visibility="gone" />
     </LinearLayout>
 

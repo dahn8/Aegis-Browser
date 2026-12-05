@@ -482,4 +482,11 @@ Alt + 左/右方向鍵：後退 / 前進</string>
     <string name="block_log_clear">清除攔截記錄</string>
     <string name="block_log_cleared">攔截記錄已清除</string>
     <string name="block_log_whitelisted">已加入白名單，後續不再攔截</string>
+    <string name="engine_picker_hint">選擇後立即生效</string>
+    <string name="wallpaper_current">目前桌布</string>
+    <string name="wallpaper_gallery">我的相簿</string>
+    <string name="wallpaper_builtin_n">內置壁紙 %1$d</string>
+    <string name="wallpaper_in_use">使用中</string>
+    <string name="wallpaper_gallery_hint">支援雙指縮放調整</string>
+    <string name="wallpaper_tap_to_use">點擊使用</string>
 </resources>

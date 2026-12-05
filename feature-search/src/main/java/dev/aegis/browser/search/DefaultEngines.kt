@@ -43,6 +43,13 @@ object DefaultEngines {
             searchTemplate = "https://m.sm.cn/s?q=%s"
         ),
         SearchEngine(
+            id = "metaso",
+            name = "秘塔AI",
+            nameRes = R.string.engine_metaso,
+            // 秘塔支持 q 参数：带词直接进 AI 回答页，不用先落到首页再输一遍。
+            searchTemplate = "https://metaso.cn/?q=%s"
+        ),
+        SearchEngine(
             id = "google",
             name = "Google",
             searchTemplate = "https://www.google.com/search?q=%s",

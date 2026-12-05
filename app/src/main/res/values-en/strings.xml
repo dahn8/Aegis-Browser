@@ -497,4 +497,11 @@ Alt + Left/Right: Back / Forward</string>
     <string name="block_log_clear">Clear block log</string>
     <string name="block_log_cleared">Block log cleared</string>
     <string name="block_log_whitelisted">Added to allowlist, no longer blocked</string>
+    <string name="engine_picker_hint">Takes effect immediately</string>
+    <string name="wallpaper_current">Current wallpaper</string>
+    <string name="wallpaper_gallery">My photos</string>
+    <string name="wallpaper_builtin_n">Built-in %1$d</string>
+    <string name="wallpaper_in_use">In use</string>
+    <string name="wallpaper_gallery_hint">Pinch to zoom and adjust</string>
+    <string name="wallpaper_tap_to_use">Tap to use</string>
 </resources>

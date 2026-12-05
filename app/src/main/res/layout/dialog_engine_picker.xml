@@ -1,25 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 搜索引擎单选卡片：圆角白底，标题 + RadioGroup -->
+<!-- 搜索引擎选择卡片：标题 + 说明 + 圆角列表（每行右侧勾选，选中行浅色底） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/dialog_card_bg"
     android:orientation="vertical"
-    android:paddingHorizontal="0dp"
-    android:paddingVertical="20dp">
+    android:paddingTop="22dp"
+    android:paddingBottom="12dp">
 
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="10dp"
-        android:text="@string/search_settings"
-        android:textColor="?android:attr/textColorPrimary"
-        android:textSize="16sp"
-        android:textStyle="bold" />
-
-    <RadioGroup
-        android:id="@+id/engine_radio_group"
+        android:id="@+id/engine_dialog_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical" />
+        android:paddingHorizontal="22dp"
+        android:text="@string/search_settings"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/engine_dialog_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:paddingHorizontal="22dp"
+        android:text="@string/engine_picker_hint"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="13sp" />
+
+    <ScrollView
+        android:id="@+id/engine_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="10dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/engine_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
 </LinearLayout>
