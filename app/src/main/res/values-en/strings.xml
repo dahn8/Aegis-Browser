@@ -504,4 +504,10 @@ Alt + Left/Right: Back / Forward</string>
     <string name="wallpaper_in_use">In use</string>
     <string name="wallpaper_gallery_hint">Pinch to zoom and adjust</string>
     <string name="wallpaper_tap_to_use">Tap to use</string>
+    <string name="update_download_failed_reason">Update download failed: %1$s. Please try again later.</string>
+    <string name="update_verify_failed">Package verification failed; install cancelled</string>
+    <string name="update_fail_timeout">connection timed out</string>
+    <string name="update_fail_dns">DNS lookup failed</string>
+    <string name="update_fail_tls">secure connection failed</string>
+    <string name="update_fail_unknown">network error</string>
 </resources>

@@ -489,4 +489,10 @@ Alt + 左/右方向鍵：後退 / 前進</string>
     <string name="wallpaper_in_use">正在使用</string>
     <string name="wallpaper_gallery_hint">支援雙指縮放調整</string>
     <string name="wallpaper_tap_to_use">點擊使用</string>
+    <string name="update_download_failed_reason">更新下載失敗：%1$s，請稍後重試</string>
+    <string name="update_verify_failed">安裝包校驗未通過，已取消安裝</string>
+    <string name="update_fail_timeout">連線逾時</string>
+    <string name="update_fail_dns">網域解析失敗</string>
+    <string name="update_fail_tls">安全連線失敗</string>
+    <string name="update_fail_unknown">網路錯誤</string>
 </resources>

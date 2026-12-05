@@ -75,6 +75,13 @@ class SettingsActivity : Activity() {
     private var updateDownloading = false
     private var updateProgressDialog: ProgressDialog? = null
 
+    /** GitHub 资产 CDN 在大陆网络时常不可达，直连失败后按顺序换这些镜像重试 */
+    private val updateMirrors = listOf(
+        "https://gh-proxy.com/",
+        "https://ghfast.top/",
+        "https://ghproxy.net/"
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         themeSettings = ThemeSettings(this)
         dark = ThemeManager.apply(this, themeSettings, settingsScreen = true)
@@ -525,7 +532,8 @@ class SettingsActivity : Activity() {
         Thread {
             val dir = File(filesDir, "updates").apply { mkdirs() }
             val target = File(dir, "aegis-update.apk")
-            val downloaded = downloadApk(url, target) { percent ->
+            target.delete()
+            val result = downloadWithFallback(url, target) { percent ->
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) {
                         progress.setMessage(getString(R.string.update_downloading_message, percent))
@@ -541,53 +549,149 @@ class SettingsActivity : Activity() {
                     return@runOnUiThread
                 }
                 progress.dismiss()
-                if (downloaded) {
-                    installApk(target)
-                } else {
-                    Toast.makeText(this, R.string.update_download_failed, Toast.LENGTH_LONG).show()
+                when (result) {
+                    is DownloadResult.Ok -> {
+                        if (verifyDownloadedApk(result.file)) {
+                            installApk(result.file)
+                        } else {
+                            result.file.delete()
+                            Toast.makeText(this, R.string.update_verify_failed, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    is DownloadResult.Fail -> Toast.makeText(
+                        this,
+                        getString(R.string.update_download_failed_reason, result.reason),
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
         }.start()
     }
 
-    /** 跟随 GitHub 资产重定向下载 APK，返回是否成功 */
-    private fun downloadApk(url: String, target: File, onProgress: (Int) -> Unit): Boolean {
-        var connection: HttpURLConnection? = null
-        return try {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 12000
-                readTimeout = 30000
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "AegisBrowser/${versionName()}")
-            }
-            connection = conn
-            val code = conn.responseCode
-            if (code !in 200..299) return false
-            val total = conn.contentLengthLong
-            target.parentFile?.mkdirs()
-            conn.inputStream.use { input ->
-                target.outputStream().use { output ->
-                    val buffer = ByteArray(8192)
-                    var read: Int
-                    var written = 0L
-                    while (true) {
-                        read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        written += read
-                        if (total > 0L) {
-                            onProgress(((written * 100L) / total).toInt().coerceIn(0, 100))
+    private sealed class DownloadResult {
+        data class Ok(val file: File) : DownloadResult()
+        data class Fail(val reason: String) : DownloadResult()
+    }
+
+    /**
+     * 先直连 GitHub 资产地址，失败后依次尝试镜像。
+     * 大陆网络经常打不开 release-assets.githubusercontent.com，直连会失败但 github.com 本身可用。
+     */
+    private fun downloadWithFallback(
+        url: String,
+        target: File,
+        onProgress: (Int) -> Unit
+    ): DownloadResult {
+        var last: DownloadResult = DownloadResult.Fail(getString(R.string.update_fail_unknown))
+        val sources = ArrayList<String>().apply {
+            add(url)
+            updateMirrors.forEach { add(it + url) }
+        }
+        for (source in sources) {
+            onProgress(0)
+            val result = downloadApk(source, target, onProgress)
+            if (result is DownloadResult.Ok) return result
+            last = result
+            target.delete()
+        }
+        return last
+    }
+
+    /** 手动跟随 301/302/303/307/308，跨越 github.com → 资产 CDN 的跳转 */
+    private fun downloadApk(url: String, target: File, onProgress: (Int) -> Unit): DownloadResult {
+        var current = url
+        var hops = 0
+        while (hops <= 6) {
+            var connection: HttpURLConnection? = null
+            try {
+                val conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10000
+                    readTimeout = 30000
+                    instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", "AegisBrowser/${versionName()}")
+                    setRequestProperty("Accept", "application/octet-stream")
+                }
+                connection = conn
+                val code = conn.responseCode
+                if (code in 301..308) {
+                    val location = conn.getHeaderField("Location")
+                    if (location.isNullOrBlank()) return DownloadResult.Fail("HTTP $code")
+                    current = if (location.startsWith("http", true)) {
+                        location
+                    } else {
+                        URL(URL(current), location).toString()
+                    }
+                    hops++
+                    continue
+                }
+                if (code !in 200..299) return DownloadResult.Fail("HTTP $code")
+                val total = conn.contentLengthLong
+                target.parentFile?.mkdirs()
+                conn.inputStream.use { input ->
+                    target.outputStream().use { output ->
+                        val buffer = ByteArray(8192)
+                        var written = 0L
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            output.write(buffer, 0, read)
+                            written += read
+                            if (total > 0L) {
+                                onProgress(((written * 100L) / total).toInt().coerceIn(0, 100))
+                            }
                         }
                     }
                 }
+                return if (target.length() > 0L) {
+                    DownloadResult.Ok(target)
+                } else {
+                    DownloadResult.Fail("empty")
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("AegisUpdate", "download failed: ${e.message}")
+                return DownloadResult.Fail(describeNetworkError(e))
+            } finally {
+                connection?.disconnect()
             }
-            target.length() > 0L
-        } catch (e: Exception) {
-            android.util.Log.w("AegisUpdate", "download failed: ${e.message}")
-            target.delete()
-            false
-        } finally {
-            connection?.disconnect()
+        }
+        return DownloadResult.Fail("redirect")
+    }
+
+    private fun describeNetworkError(e: Exception): String = when (e) {
+        is java.net.SocketTimeoutException -> getString(R.string.update_fail_timeout)
+        is java.net.UnknownHostException -> getString(R.string.update_fail_dns)
+        is javax.net.ssl.SSLException -> getString(R.string.update_fail_tls)
+        else -> e.message?.take(60).orEmpty().ifBlank { e.javaClass.simpleName }
+    }
+
+    /** 校验下载包与已安装应用的签名一致，避免被中间人替换后白装一次 */
+    @Suppress("DEPRECATION")
+    private fun verifyDownloadedApk(file: File): Boolean = try {
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            android.content.pm.PackageManager.GET_SIGNATURES
+        }
+        val archive = packageManager.getPackageArchiveInfo(file.absolutePath, flags)
+        val installed = packageManager.getPackageInfo(packageName, flags)
+        val a = signerHashes(archive)
+        val b = signerHashes(installed)
+        a != null && b != null && a.isNotEmpty() && a == b
+    } catch (e: Exception) {
+        false
+    }
+
+    @Suppress("DEPRECATION")
+    private fun signerHashes(info: android.content.pm.PackageInfo?): Set<String>? {
+        if (info == null) return null
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners
+        } else {
+            info.signatures
+        } ?: return null
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        return signatures.mapTo(HashSet()) { signature ->
+            digest.digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
         }
     }
 

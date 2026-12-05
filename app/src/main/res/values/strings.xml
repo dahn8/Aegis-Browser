@@ -506,4 +506,10 @@ Alt + 左/右方向键：后退 / 前进</string>
     <string name="wallpaper_in_use">正在使用</string>
     <string name="wallpaper_gallery_hint">支持双指缩放调整</string>
     <string name="wallpaper_tap_to_use">点击使用</string>
+    <string name="update_download_failed_reason">更新下载失败：%1$s，请稍后重试</string>
+    <string name="update_verify_failed">安装包校验未通过，已取消安装</string>
+    <string name="update_fail_timeout">连接超时</string>
+    <string name="update_fail_dns">域名解析失败</string>
+    <string name="update_fail_tls">安全连接失败</string>
+    <string name="update_fail_unknown">网络错误</string>
 </resources>
